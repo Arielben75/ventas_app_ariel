@@ -131,40 +131,38 @@ jobs:
           }' > public/version.json
           echo "Version file created"
 
+      # Freeze caches
+      - name: Freeze Laravel caches
+        run: |
+          php artisan optimize:clear
+          php artisan config:cache
+          php artisan route:cache
+          php artisan view:cache
+
       # Create release artifact
       - name: Create Release Artifact
         run: |
           ARTIFACT_NAME="sistema-ventas-${{ steps.version.outputs.release_name }}"
 
-          # Create tar.gz excluding unnecessary files
           tar -czvf "${ARTIFACT_NAME}.tar.gz" \
-            --exclude='node_modules' \
-            --exclude='.git' \
-            --exclude='.env' \
-            --exclude='.env.local' \
-            --exclude='storage/app/*' \
-            --exclude='storage/logs/*' \
-            --exclude='storage/framework/cache/data/*' \
-            --exclude='storage/framework/sessions/*' \
-            --exclude='storage/framework/views/*' \
-            --exclude='tests' \
-            --exclude='*.md' \
-            --exclude='.github' \
-            --exclude='.editorconfig' \
-            --exclude='.gitignore' \
-            --exclude='.gitattributes' \
-            --exclude='phpunit.xml' \
-            --exclude='vitest.config.js' \
-            --exclude='eslint.config.js' \
-            --exclude='.claude' \
-            .
+            app \
+            bootstrap \
+            config \
+            database \
+            public \
+            resources \
+            routes \
+            vendor \
+            artisan \
+            composer.json \
+            composer.lock \
+            package.json \
+            package-lock.json \
+            vite.config.js
 
-          # Generate checksum
           sha256sum "${ARTIFACT_NAME}.tar.gz" > "${ARTIFACT_NAME}.tar.gz.sha256"
 
           echo "artifact_name=${ARTIFACT_NAME}" >> $GITHUB_ENV
-          echo "Artifact created: ${ARTIFACT_NAME}.tar.gz"
-          ls -lh "${ARTIFACT_NAME}.tar.gz"
 
       # Upload artifact
       - name: Upload Build Artifact
