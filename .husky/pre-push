@@ -1,6 +1,5 @@
 #!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
 
 echo "🚀 Ejecutando verificaciones antes de push..."
 echo "🔬 PHPStan analysis..."
-php ./vendor/bin/phpstan analyse --error-format=table || exit 1
+php ./vendor/bin/phpstan analyse --memory-limit=1G --error-format=table || exit 1

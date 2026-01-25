@@ -23,9 +23,9 @@ class ProductoController extends Controller
     {
         try {
             $query = Producto::with('categoria')
-                ->when($request->filled('estado'), fn($q) => $q->where('estado', $request->estado))
-                ->when($request->filled('categoria_id'), fn($q) => $q->where('categoria_id', $request->categoria_id))
-                ->when($request->boolean('stock_bajo'), fn($q) => $q->stockBajo())
+                ->when($request->filled('estado'), fn ($q) => $q->where('estado', $request->estado))
+                ->when($request->filled('categoria_id'), fn ($q) => $q->where('categoria_id', $request->categoria_id))
+                ->when($request->boolean('stock_bajo'), fn ($q) => $q->stockBajo())
                 ->when($request->filled('search'), function ($q) use ($request) {
                     $search = $request->search;
                     $q->where(function ($subQ) use ($search) {

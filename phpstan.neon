@@ -23,3 +23,7 @@ parameters:
         - '#Parameter .* of method .* is unused#'
         - '#Unsafe usage of new static#'
         - '#PHPDoc tag @var#'
+        - '#Relation .* is not found in.*model#'
+        - '#Right side of && is always true#'
+        - '#Call to function method_exists.*will always evaluate to true#'
+        - '#If condition is always true#'

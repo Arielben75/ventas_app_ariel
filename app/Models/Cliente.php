@@ -59,7 +59,7 @@ class Cliente extends Model
      * Define los campos que pueden ser llenados mediante asignación masiva
      * para protección contra vulnerabilidades de asignación masiva
      *
-     * @var array<string>
+     * @var list<string>
      */
     protected $fillable = [
         'persona_id',          // ID de la persona asociada
@@ -103,7 +103,7 @@ class Cliente extends Model
      * Estos accessors se incluyen automáticamente en JSON/array
      * NOTA: Puede afectar rendimiento en consultas masivas
      *
-     * @var array<string>
+     * @var list<string>
      */
     protected $appends = [
         'credito_disponible',          // Crédito disponible calculado
@@ -282,7 +282,7 @@ class Cliente extends Model
             $numero = $ultimo ? (int) substr($ultimo->codigo, strlen(self::CODIGO_PREFIJO)) + 1 : 1;
 
             // Formatear código con padding de ceros
-            return self::CODIGO_PREFIJO . str_pad($numero, 6, '0', STR_PAD_LEFT);
+            return self::CODIGO_PREFIJO . str_pad((string) $numero, 6, '0', STR_PAD_LEFT);
         });
     }
 
