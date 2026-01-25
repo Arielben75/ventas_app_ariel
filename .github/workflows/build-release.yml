@@ -111,6 +111,10 @@ jobs:
           cp .env.example .env
           php artisan key:generate
 
+          sed -i 's/^CACHE_DRIVER=.*/CACHE_DRIVER=file/' .env
+          sed -i 's/^SESSION_DRIVER=.*/SESSION_DRIVER=file/' .env
+          sed -i 's/^QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' .env
+
       # Optimize Laravel
       - name: Optimize Laravel
         run: |
