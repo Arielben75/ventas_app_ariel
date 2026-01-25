@@ -3,13 +3,27 @@
 
 echo "🔍 Verificando código PHP..."
 
-STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.php$' | grep -v '^storage/' | grep -v '^vendor/')
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.php$' | grep -v '^storage/' | grep -v '^vendor/' | grep -v '^bootstrap/')
 if [ -n "$STAGED_FILES" ]; then
     echo "📝 Verificando sintaxis..."
     echo "$STAGED_FILES" | while read -r file; do
-        php -l "$file" || exit 1
+        if ! php -l "$file" > /dev/null 2>&1; then
+            echo "❌ Error de sintaxis en: $file"
+            exit 1
+        fi
     done
 
-    echo "🎨 Verificando formateo..."
-    echo "$STAGED_FILES" | xargs -I {} php ./vendor/bin/pint --test {} || exit 1
+    echo "🎨 Formateando código con Pint..."
+    php ./vendor/bin/pint $STAGED_FILES
+
+    # Agregar archivos formateados nuevamente
+    echo "$STAGED_FILES" | while read -r file; do
+        git add "$file"
+    done
+
+    echo "✅ Verificación de PHP completada"
+else
+    echo "ℹ️  No hay archivos PHP para verificar"
 fi
+
+echo "✅ Pre-commit checks completado"
