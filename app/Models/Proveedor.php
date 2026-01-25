@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -463,7 +464,15 @@ class Proveedor extends Model
      */
     public function actualizarUltimaCompra($fecha = null): bool
     {
-        $this->ultima_compra = $fecha ?? now();
+        if ($fecha === null) {
+            $this->ultima_compra = Carbon::now();
+        } elseif (is_string($fecha)) {
+            $this->ultima_compra = Carbon::parse($fecha);
+        } elseif ($fecha instanceof Carbon) {
+            $this->ultima_compra = $fecha;
+        } else {
+            throw new \InvalidArgumentException('Fecha debe ser Carbon, string o null');
+        }
 
         return $this->save();
     }
