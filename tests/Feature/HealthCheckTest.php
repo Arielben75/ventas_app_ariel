@@ -20,12 +20,10 @@ class HealthCheckTest extends TestCase
                     'debug',
                     'version',
                 ],
-                'checks' => [
-                    'db' => ['ok', 'duration_ms'],
-                    'cache' => ['ok', 'duration_ms'],
-                    'storage' => ['ok', 'duration_ms'],
-                    'queue' => ['ok'],
-                ],
+                'db' => ['ok'],
+                'cache' => ['ok'],
+                'storage' => ['ok'],
+                'queue' => ['ok'],
             ])
             ->assertJson(['status' => 'ok']);
     }

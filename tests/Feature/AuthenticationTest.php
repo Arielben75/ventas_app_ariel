@@ -20,7 +20,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $response->assertStatus(200)
-            ->assertJsonStructure(['token', 'user']);
+            ->assertJsonStructure(['success', 'message', 'data' => ['token', 'user']]);
     }
 
     public function test_user_cannot_login_with_invalid_credentials(): void
@@ -41,7 +41,7 @@ class AuthenticationTest extends TestCase
             ->getJson('/api/v1/auth/user');
 
         $response->assertStatus(200)
-            ->assertJsonPath('email', $user->email);
+            ->assertJsonPath('data.email', $user->email);
     }
 
     public function test_unauthenticated_user_cannot_access_protected_endpoints(): void

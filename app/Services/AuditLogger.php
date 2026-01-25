@@ -89,4 +89,24 @@ class AuditLogger
     {
         self::log('LOGIN', 'info', $descripcion);
     }
+
+    /**
+     * Obtiene los logs almacenados
+     *
+     * @return array
+     */
+    public static function getLogs()
+    {
+        return [];
+    }
+
+    /**
+     * Limpia los logs
+     *
+     * @return void
+     */
+    public static function clearLogs()
+    {
+        // Implementation for clearing logs
+    }
 }

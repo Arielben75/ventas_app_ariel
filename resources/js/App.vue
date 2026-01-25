@@ -385,7 +385,7 @@ import ReporteList from './components/reportes/ReporteList.vue';
 import UsuarioList from './components/usuarios/UsuarioList.vue';
 import RolList from './components/roles/RolList.vue';
 import PermisoList from './components/permisos/PermisoList.vue';
-import Login from './components/auth/Login.vue';
+import Login from './components/auth/AuthLogin.vue';
 import axios from 'axios';
 import Swal from 'sweetalert2';
 import $ from 'jquery';

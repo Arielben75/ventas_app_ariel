@@ -8,7 +8,7 @@ class ApiService {
         this.baseURL = baseURL;
     }
 
-    async get(endpoint) {
+    async get(_endpoint) {
         // Simulación de GET request
         return new Promise((resolve) => {
             resolve({ status: 200, data: { message: "Success" } });
