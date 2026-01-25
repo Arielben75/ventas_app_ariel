@@ -15,7 +15,7 @@ class AuditLogger
     {
         try {
             $user = Auth::check()
-                ? Auth::user()->name.' ('.Auth::user()->email.')'
+                ? Auth::user()->name . ' (' . Auth::user()->email . ')'
                 : 'Invitado';
 
             $ip = Request::ip();
@@ -23,18 +23,18 @@ class AuditLogger
             $fecha = now()->format('Y-m-d H:i:s');
 
             // Construir mensaje multilínea
-            $mensaje = "\n[".$fecha.']';
-            $mensaje .= "\nTIPO: ".strtoupper($tipo);
-            $mensaje .= "\nNIVEL: ".$nivel;
-            $mensaje .= "\nDESCRIPCIÓN: ".$descripcion;
-            $mensaje .= "\nUSUARIO: ".$user;
-            $mensaje .= "\nIP ORIGEN: ".$ip;
-            $mensaje .= "\nUBICACIÓN: ".$url;
+            $mensaje = "\n[" . $fecha . ']';
+            $mensaje .= "\nTIPO: " . strtoupper($tipo);
+            $mensaje .= "\nNIVEL: " . $nivel;
+            $mensaje .= "\nDESCRIPCIÓN: " . $descripcion;
+            $mensaje .= "\nUSUARIO: " . $user;
+            $mensaje .= "\nIP ORIGEN: " . $ip;
+            $mensaje .= "\nUBICACIÓN: " . $url;
 
             if ($exception) {
                 // Si es un error crítico, registrar detalles técnicos
-                $mensaje .= "\nERROR MSG: ".$exception->getMessage();
-                $mensaje .= "\nARCHIVO: ".$exception->getFile().':'.$exception->getLine();
+                $mensaje .= "\nERROR MSG: " . $exception->getMessage();
+                $mensaje .= "\nARCHIVO: " . $exception->getFile() . ':' . $exception->getLine();
             }
 
             $mensaje .= "\n--------------------------------------------------";
@@ -43,7 +43,7 @@ class AuditLogger
             Log::channel('daily')->info($mensaje);
         } catch (\Exception $e) {
             // Fallback por si falla el logging mismo
-            Log::error('Error crítico al intentar registrar log de auditoría: '.$e->getMessage());
+            Log::error('Error crítico al intentar registrar log de auditoría: ' . $e->getMessage());
         }
     }
 
@@ -57,7 +57,7 @@ class AuditLogger
     {
         $desc = $descripcion;
         if ($datos) {
-            $desc .= ' | Datos: '.json_encode($datos);
+            $desc .= ' | Datos: ' . json_encode($datos);
         }
         self::log('INSERCIÓN', 'success', $desc);
     }
@@ -66,7 +66,7 @@ class AuditLogger
     {
         $desc = $descripcion;
         if ($cambios) {
-            $desc .= ' | Cambios: '.json_encode($cambios);
+            $desc .= ' | Cambios: ' . json_encode($cambios);
         }
         self::log('ACTUALIZACIÓN', 'info', $desc);
     }
@@ -75,7 +75,7 @@ class AuditLogger
     {
         $desc = $descripcion;
         if ($id) {
-            $desc .= ' | ID Eliminado: '.$id;
+            $desc .= ' | ID Eliminado: ' . $id;
         }
         self::log('ELIMINACIÓN', 'warning', $desc);
     }

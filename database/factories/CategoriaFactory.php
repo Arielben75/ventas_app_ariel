@@ -24,7 +24,7 @@ class CategoriaFactory extends Factory
     public function definition(): array
     {
         return [
-            'nombre' => fake()->unique()->word().' '.fake()->word(),
+            'nombre' => fake()->unique()->word() . ' ' . fake()->word(),
             'descripcion' => fake()->sentence(),
             'estado' => true,
         ];

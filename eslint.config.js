@@ -10,30 +10,40 @@ export default [
             "node_modules/**",
             "storage/**",
             "bootstrap/ssr/**",
+            "build/**",
+            "dist/**",
+            ".idea/**",
         ],
     },
     // Configuración base de JS
     js.configs.recommended,
 
-    // Configuración de Vue (Essential -> Recommended es mejor para evitar bugs)
-    ...pluginVue.configs["flat/recommended"],
+    // Configuración de Vue (Strict mode for better code quality)
+    ...pluginVue.configs["flat/strongly-recommended"],
 
     // Desactivar reglas de formato que chocan con Prettier
     eslintConfigPrettier,
 
     {
+        files: ["resources/**/*.{js,vue}"],
         rules: {
-            // Aquí puedes personalizar tus reglas
-            "vue/multi-word-component-names": "off",
-            "no-undef": "off",
-            "no-unused-vars": "warn",
-            "vue/no-unused-vars": "warn",
-            "vue/attributes-order": "off", // Desactivamos orden estricto de atributos para evitar ruido
-            "vue/first-attribute-linebreak": "off",
+            // Strictness rules
+            "vue/multi-word-component-names": "error",
+            "no-undef": "error",
+            "no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
+            "vue/no-unused-vars": ["error", { ignorePattern: "^_" }],
+            "vue/require-v-for-key": "error",
+            "vue/no-v-html": "error",
+            "vue/no-mutating-props": "error",
+            "vue/return-in-computed-property": "error",
+            "vue/no-side-effects-in-computed-properties": "error",
+            // Warnings for code quality (not errors)
+            "vue/attributes-order": "warn",
+            "vue/first-attribute-linebreak": "warn",
         },
         languageOptions: {
             globals: {
-                // Define globales si es necesario, ejemplo para browser:
+                // Define globales para el browser
                 window: "readonly",
                 document: "readonly",
                 console: "readonly",

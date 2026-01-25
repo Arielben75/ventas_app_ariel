@@ -1,0 +1,78 @@
+name: Branch Protection
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize]
+
+jobs:
+  enforce-conventions:
+    name: "Enforce PR Conventions"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check PR title format
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const title = pr.title;
+
+            // Regex para títulos convencionales: type(scope): description
+            const validFormat = /^(feat|fix|docs|style|refactor|perf|test|chore|ci|build)(\(.+\))?:\s.+/.test(title);
+
+            if (!validFormat) {
+              core.setFailed(`❌ PR title must follow conventional commits format:\n
+                - feat(scope): description
+                - fix(scope): description
+                - docs: description
+                - style: description
+                - refactor: description
+                - perf: description
+                - test: description
+                - chore: description
+                - ci: description
+                - build: description\n
+                Current title: "${title}"`);
+            } else {
+              console.log(`✅ PR title follows conventional commits format: "${title}"`);
+            }
+
+      - name: Check PR has description
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+
+            if (!body || body.trim().length < 10) {
+              core.setFailed('❌ PR description is required and must be at least 10 characters');
+            } else {
+              console.log('✅ PR description is present');
+            }
+
+      - name: Check for requested reviewers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+
+            // Se puede descomentar cuando haya reviewers configurados
+            // if (!pr.requested_reviewers || pr.requested_reviewers.length === 0) {
+            //   core.warning('⚠️  Consider adding reviewers to this PR');
+            // }
+
+            console.log('✅ PR validation passed');
+
+  require-approval:
+    name: "Check PR Requirements"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify PR is not draft
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+
+            if (pr.draft) {
+              core.notice('ℹ️  This is a draft PR - it will not be mergeable until marked as ready');
+            }

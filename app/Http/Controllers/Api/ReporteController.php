@@ -61,7 +61,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteVentas($filtros);
 
-            AuditLogger::consulta('Reporte de Ventas generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte de Ventas generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.ventas', $data);
             $pdf->setPaper('A4', 'portrait');
@@ -91,7 +91,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteCompras($filtros);
 
-            AuditLogger::consulta('Reporte de Compras generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte de Compras generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.compras', $data);
             $pdf->setPaper('A4', 'portrait');
@@ -120,7 +120,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteInventario($filtros);
 
-            AuditLogger::consulta('Reporte de Inventario generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte de Inventario generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.inventario', $data);
             $pdf->setPaper('A4', 'portrait');
@@ -148,7 +148,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteClientes($filtros);
 
-            AuditLogger::consulta('Reporte de Clientes generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte de Clientes generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.clientes', $data);
             $pdf->setPaper('A4', 'portrait');
@@ -176,7 +176,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteProveedores($filtros);
 
-            AuditLogger::consulta('Reporte de Proveedores generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte de Proveedores generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.proveedores', $data);
             $pdf->setPaper('A4', 'portrait');
@@ -204,7 +204,7 @@ class ReporteController extends Controller
 
             $data = $this->reporteService->getReporteFinanzas($filtros);
 
-            AuditLogger::consulta('Reporte Financiero generado. Filtros: '.json_encode($filtros));
+            AuditLogger::consulta('Reporte Financiero generado. Filtros: ' . json_encode($filtros));
 
             $pdf = Pdf::loadView('reportes.finanzas', $data);
             $pdf->setPaper('A4', 'landscape');

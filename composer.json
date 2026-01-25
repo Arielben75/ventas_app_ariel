@@ -16,10 +16,12 @@
         "fakerphp/faker": "^1.23",
         "laravel/breeze": "^2.3",
         "laravel/pail": "^1.2.2",
-        "laravel/pint": "^1.24",
+        "laravel/pint": "^1.27",
         "laravel/sail": "^1.41",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.6",
+        "nunomaduro/larastan": "^3.9",
+        "phpstan/extension-installer": "^1.4",
         "phpunit/phpunit": "^11.5.3"
     },
     "autoload": {
@@ -47,9 +49,15 @@
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen --tries=1\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,logs,vite --kill-others"
         ],
-        "test": [
+        "code:test": [
             "@php artisan config:clear --ansi",
-            "@php artisan test"
+            "@php artisan test",
+            "@composer format:check",
+            "@composer analyse"
+        ],
+        "code:fix": [
+            "@composer format",
+            "@composer analyse"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
@@ -68,7 +76,27 @@
         ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
+        ],
+        "format": "pint",
+        "format:check": "pint --test",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "analyse:ci": "phpstan analyse --memory-limit=1G --error-format=github",
+        "analyse:strict": "phpstan analyse --memory-limit=1G --level=max",
+        "security:check": "local-php-security-checker",
+        "setup:code-quality": [
+            "@composer require --dev laravel/pint nunomaduro/larastan",
+            "@npm install husky --save-dev",
+            "npm pkg set scripts.prepare=\"husky install\"",
+            "npm run prepare",
+            "@php artisan vendor:publish --tag=laravel-assets"
         ]
+    },
+     "scripts-descriptions": {
+        "format": "Formatear código PHP con Laravel Pint",
+        "format:check": "Verificar formateo sin modificar archivos",
+        "analyse": "Análisis estático con PHPStan",
+        "code:check": "Ejecutar todas las verificaciones de calidad",
+        "code:fix": "Formatear y verificar código"
     },
     "extra": {
         "laravel": {
@@ -81,7 +109,8 @@
         "sort-packages": true,
         "allow-plugins": {
             "pestphp/pest-plugin": true,
-            "php-http/discovery": true
+            "php-http/discovery": true,
+            "phpstan/extension-installer": true
         }
     },
     "minimum-stability": "stable",

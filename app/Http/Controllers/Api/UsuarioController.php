@@ -166,7 +166,7 @@ class UsuarioController extends Controller
 
             $validator = Validator::make($request->all(), [
                 'name' => 'required|string|max:255',
-                'email' => 'required|email|max:255|unique:users,email,'.$id,
+                'email' => 'required|email|max:255|unique:users,email,' . $id,
                 'password' => 'nullable|string|min:6|confirmed',
                 'estado' => 'nullable|boolean',
                 'roles' => 'nullable|array',
@@ -250,7 +250,7 @@ class UsuarioController extends Controller
             $usuario->asignarRoles($request->roles);
             $usuario->load('roles');
 
-            AuditLogger::actualizacion("Roles asignados a usuario {$usuario->email}: ".implode(',', $request->roles));
+            AuditLogger::actualizacion("Roles asignados a usuario {$usuario->email}: " . implode(',', $request->roles));
 
             return response()->json([
                 'success' => true,
@@ -286,7 +286,7 @@ class UsuarioController extends Controller
             $usuario->estado = ! $usuario->estado;
             $usuario->save();
 
-            AuditLogger::actualizacion("Cambio estado usuario {$usuario->email} a ".($usuario->estado ? 'Activo' : 'Inactivo'));
+            AuditLogger::actualizacion("Cambio estado usuario {$usuario->email} a " . ($usuario->estado ? 'Activo' : 'Inactivo'));
 
             return response()->json([
                 'success' => true,

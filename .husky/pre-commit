@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+. "$(dirname -- "$0")/_/husky.sh"
+
+echo "🔍 Verificando código PHP..."
+
+STAGED_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.php$' | grep -v '^storage/' | grep -v '^vendor/')
+if [ -n "$STAGED_FILES" ]; then
+    echo "📝 Verificando sintaxis..."
+    echo "$STAGED_FILES" | while read -r file; do
+        php -l "$file" || exit 1
+    done
+
+    echo "🎨 Verificando formateo..."
+    echo "$STAGED_FILES" | xargs -I {} php ./vendor/bin/pint --test {} || exit 1
+fi

@@ -138,7 +138,7 @@ class PermisoController extends Controller
             }
 
             $validator = Validator::make($request->all(), [
-                'codigo' => 'required|string|max:100|unique:permisos,codigo,'.$id,
+                'codigo' => 'required|string|max:100|unique:permisos,codigo,' . $id,
                 'nombre' => 'required|string|max:150',
                 'modulo' => 'required|string|max:50',
                 'descripcion' => 'nullable|string|max:500',

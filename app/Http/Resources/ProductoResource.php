@@ -22,7 +22,7 @@ class ProductoResource extends JsonResource
             'stock_minimo' => $this->stock_minimo,
             'unidad_medida' => $this->unidad_medida,
             'imagen' => $this->imagen,
-            'imagen_url' => $this->imagen ? url('storage/'.$this->imagen) : null,
+            'imagen_url' => $this->imagen ? url('storage/' . $this->imagen) : null,
             'estado' => $this->estado,
             'created_at' => $this->created_at,
         ];

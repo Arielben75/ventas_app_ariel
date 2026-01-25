@@ -188,7 +188,7 @@ class Persona extends Model
         }
 
         // Para personas naturales, concatenar nombres y apellidos
-        return trim($this->nombres.' '.($this->apellidos ?? ''));
+        return trim($this->nombres . ' ' . ($this->apellidos ?? ''));
     }
 
     /**

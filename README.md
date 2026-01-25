@@ -4,20 +4,20 @@ Sistema web integral para la gestión de ventas, compras, inventario, clientes y
 
 ## 🚀 Características Principales
 
--   **Gestión de Productos**: Control de inventario, categorías, alertas de stock bajo y manejo de imágenes.
--   **Ventas**: Punto de venta (POS) con cálculo automático de totales, impuestos y descuentos. Soporte para ventas al contado y crédito.
--   **Compras**: Registro de compras a proveedores para reabastecimiento de stock.
--   **Clientes y Proveedores**: Gestión completa de terceros con historial de crédito.
--   **Seguridad (RBAC)**: Sistema de Roles y Permisos para controlar el acceso a los módulos.
--   **Reportes**: Generación de reportes en PDF para auditoría y control financiero.
--   **API RESTful**: Arquitectura moderna API-First con separación clara entre Backend y Frontend.
+- **Gestión de Productos**: Control de inventario, categorías, alertas de stock bajo y manejo de imágenes.
+- **Ventas**: Punto de venta (POS) con cálculo automático de totales, impuestos y descuentos. Soporte para ventas al contado y crédito.
+- **Compras**: Registro de compras a proveedores para reabastecimiento de stock.
+- **Clientes y Proveedores**: Gestión completa de terceros con historial de crédito.
+- **Seguridad (RBAC)**: Sistema de Roles y Permisos para controlar el acceso a los módulos.
+- **Reportes**: Generación de reportes en PDF para auditoría y control financiero.
+- **API RESTful**: Arquitectura moderna API-First con separación clara entre Backend y Frontend.
 
 ## 🛠️ Tecnologías
 
--   **Backend**: PHP 8.2+, Laravel 11.
--   **Frontend**: Vue.js 3, Bootstrap 5, Axios, SweetAlert2.
--   **Base de Datos**: PostgreSQL 16+.
--   **Herramientas**: Vite, Composer, NPM.
+- **Backend**: PHP 8.2+, Laravel 11.
+- **Frontend**: Vue.js 3, Bootstrap 5, Axios, SweetAlert2.
+- **Base de Datos**: PostgreSQL 16+.
+- **Herramientas**: Vite, Composer, NPM.
 
 ## ✅ Testing
 
@@ -27,30 +27,76 @@ Para ejecutar las pruebas automatizadas del proyecto:
 
 ```bash
 php artisan test
+php artisan test --testdox
 ```
 
-### Pruebas de Frontend (si aplica)
+### Pruebas de Frontend (Vitest)
 
 ```bash
-npm run test
+npm run test           # Ejecutar una vez
+npm run test:watch    # Modo watch
 ```
 
-## 🔄 Integración Continua (CI)
+### Cobertura de Tests
 
-Este proyecto está preparado para CI. Se recomienda configurar un pipeline (ej. GitHub Actions) que ejecute:
+```bash
+php artisan test --coverage        # Backend con coverage
+npm run test -- --coverage         # Frontend con coverage
+```
 
-1.  Linting de código (PHP_CodeSniffer / ESLint).
-2.  Análisis estático (PHPStan).
-3.  Pruebas unitarias y de integración (PHPUnit).
+## 🔄 Integración Continua (CI/CD)
 
-Asegúrese de configurar las variables de entorno necesarias en su proveedor de CI para la conexión a base de datos de pruebas.
+Este proyecto incluye un pipeline CI/CD completo con **GitHub Actions**.
+
+### Quality Gates Automáticos:
+
+✅ **Backend:**
+
+- Laravel Pint (Formateo)
+- PHPStan (Análisis Estático)
+- PHPUnit Tests (Con PostgreSQL real)
+
+✅ **Frontend:**
+
+- ESLint (Code Quality)
+- Vitest (Unit Tests)
+- Vite Build
+
+✅ **General:**
+
+- Auto-fix de código en PRs
+- Branch protection en `main`
+- PR template requerido
+
+### Documentación Completa:
+
+- **[CI_CD_SETUP.md](./CI_CD_SETUP.md)** - Guía detallada del pipeline
+- **[BRANCH_PROTECTION.md](./BRANCH_PROTECTION.md)** - Cómo proteger ramas
+- **[QUICK_REFERENCE.md](./QUICK_REFERENCE.md)** - Guía rápida
+- **[PULL_REQUEST_TEMPLATE.md](./PULL_REQUEST_TEMPLATE.md)** - Template de PR
+
+### Verificación Local Antes de Push:
+
+```bash
+# Backend
+composer format:check    # Verificar formateo
+composer format          # Auto-fix formateo
+composer analyse         # Análisis estático
+php artisan test         # Tests
+
+# Frontend
+npm run lint             # ESLint
+npm run lint:fix         # Auto-fix ESLint
+npm run test             # Vitest
+npm run build            # Build Vite
+```
 
 ## 📋 Requisitos Previos
 
--   PHP >= 8.2
--   Composer
--   Node.js & NPM
--   Servidor PostgreSQL
+- PHP >= 8.2
+- Composer
+- Node.js & NPM
+- Servidor PostgreSQL
 
 ## 🔧 Instalación
 

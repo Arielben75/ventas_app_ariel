@@ -86,12 +86,12 @@ class PermisosSeeder extends Seeder
         foreach ($permisos as $permiso) {
             $p = Permiso::updateOrCreate(
                 ['codigo' => $permiso['codigo']],
-                $permiso
+                $permiso,
             );
             $permisosIds[] = $p->id;
         }
 
-        $this->command->info('✓ Se crearon/actualizaron '.count($permisos).' permisos');
+        $this->command->info('✓ Se crearon/actualizaron ' . count($permisos) . ' permisos');
 
         // Crear rol Administrador con todos los permisos
         $rolAdmin = Rol::updateOrCreate(
@@ -100,7 +100,7 @@ class PermisosSeeder extends Seeder
                 'nombre' => 'Administrador',
                 'descripcion' => 'Rol con acceso completo a todas las funciones del sistema',
                 'estado' => true,
-            ]
+            ],
         );
 
         $rolAdmin->permisos()->sync($permisosIds);
@@ -113,7 +113,7 @@ class PermisosSeeder extends Seeder
                 'nombre' => 'Vendedor',
                 'descripcion' => 'Rol con permisos de ventas y consulta de productos/clientes',
                 'estado' => true,
-            ]
+            ],
         );
 
         $permisosVendedor = Permiso::whereIn('codigo', [
@@ -138,7 +138,7 @@ class PermisosSeeder extends Seeder
                 'nombre' => 'Almacenero',
                 'descripcion' => 'Rol con permisos de gestión de inventario y compras',
                 'estado' => true,
-            ]
+            ],
         );
 
         $permisosAlmacenero = Permiso::whereIn('codigo', [

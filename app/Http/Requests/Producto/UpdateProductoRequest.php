@@ -16,7 +16,7 @@ class UpdateProductoRequest extends FormRequest
         $id = $this->route('id') ?? $this->route('producto');
 
         return [
-            'codigo' => ['required', 'string', 'max:50', 'unique:productos,codigo,'.$id],
+            'codigo' => ['required', 'string', 'max:50', 'unique:productos,codigo,' . $id],
             'nombre' => ['required', 'string', 'max:150'],
             'descripcion' => ['nullable', 'string'],
             'categoria_id' => ['required', 'exists:categorias,id'],

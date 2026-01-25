@@ -377,7 +377,7 @@ class Proveedor extends Model
             $numero = $ultimo ? (int) substr($ultimo->codigo, \strlen(self::CODIGO_PREFIJO)) + 1 : 1;
 
             // Formatear código con padding de ceros (6 dígitos)
-            return self::CODIGO_PREFIJO.\str_pad($numero, 6, '0', STR_PAD_LEFT);
+            return self::CODIGO_PREFIJO . \str_pad($numero, 6, '0', STR_PAD_LEFT);
         });
     }
 
@@ -420,8 +420,8 @@ class Proveedor extends Model
         // Validar que no exceda el límite otorgado por el proveedor
         if ($this->credito_usado + $monto > $this->limite_credito) {
             throw new \Exception(
-                "El monto ({$monto}) excede el crédito disponible ({$this->credito_disponible}) ".
-                "que nos otorga el proveedor {$this->codigo}"
+                "El monto ({$monto}) excede el crédito disponible ({$this->credito_disponible}) " .
+                "que nos otorga el proveedor {$this->codigo}",
             );
         }
 
@@ -500,7 +500,7 @@ class Proveedor extends Model
         // Validar rango
         if ($calificacion < 1 || $calificacion > 5) {
             throw new \InvalidArgumentException(
-                "La calificación debe estar entre 1 y 5. Recibido: {$calificacion}"
+                "La calificación debe estar entre 1 y 5. Recibido: {$calificacion}",
             );
         }
 

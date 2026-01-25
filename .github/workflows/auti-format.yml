@@ -1,0 +1,98 @@
+name: Auto Format & Lint Fix
+
+on:
+  pull_request:
+    branches: [main, develop]
+    types: [opened, synchronize]
+
+jobs:
+  auto-format:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: vendor
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install Dependencies
+        run: composer install --no-progress --prefer-dist
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Check Backend Formatting
+        id: check-php-format
+        run: |
+          if ! php ./vendor/bin/pint --test; then
+            echo "needs-php-formatting=true" >> $GITHUB_OUTPUT
+          else
+            echo "needs-php-formatting=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Check Frontend Linting
+        id: check-js-lint
+        run: |
+          if ! npm run lint; then
+            echo "needs-js-lint=true" >> $GITHUB_OUTPUT
+          else
+            echo "needs-js-lint=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Auto-format PHP
+        if: steps.check-php-format.outputs.needs-php-formatting == 'true'
+        run: php ./vendor/bin/pint
+
+      - name: Auto-fix JavaScript
+        if: steps.check-js-lint.outputs.needs-js-lint == 'true'
+        run: npm run lint:fix
+
+      - name: Check if changes were made
+        id: verify-changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "has-changes=true" >> $GITHUB_OUTPUT
+          else
+            echo "has-changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit changes
+        if: steps.verify-changes.outputs.has-changes == 'true'
+        run: |
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git config --global user.name "GitHub Actions"
+          git add -A
+          git commit -m "chore: auto-format code (PHP Pint + ESLint)" || echo "No changes to commit"
+          git push
+
+      - name: Comment on PR
+        if: steps.verify-changes.outputs.has-changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ **Auto-formatting applied**: PHP code formatted with Pint and JavaScript linted with ESLint. Please pull the latest changes.'
+            })

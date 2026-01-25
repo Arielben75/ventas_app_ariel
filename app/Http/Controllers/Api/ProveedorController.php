@@ -444,7 +444,7 @@ class ProveedorController extends Controller
             $validator = Validator::make($request->all(), [
                 // Validaciones para datos de persona
                 'tipo_documento' => 'required|in:DNI,RUC,CE,PASAPORTE',
-                'numero_documento' => 'required|string|max:20|unique:personas,numero_documento,'.$proveedor->persona_id,
+                'numero_documento' => 'required|string|max:20|unique:personas,numero_documento,' . $proveedor->persona_id,
                 'nombres' => 'required_if:tipo_documento,DNI,CE,PASAPORTE|nullable|string|max:100',
                 'apellidos' => 'required_if:tipo_documento,DNI,CE,PASAPORTE|nullable|string|max:100',
                 'razon_social' => 'required_if:tipo_documento,RUC|nullable|string|max:200',
@@ -605,7 +605,7 @@ class ProveedorController extends Controller
             // Confirmar transacción
             DB::commit();
 
-            AuditLogger::actualizacion("Cambio estado proveedor ID {$id} a ".($nuevoEstado ? 'Activo' : 'Inactivo'));
+            AuditLogger::actualizacion("Cambio estado proveedor ID {$id} a " . ($nuevoEstado ? 'Activo' : 'Inactivo'));
 
             // Mensaje dinámico según el nuevo estado
             // Operador ternario: condición ? si_verdadero : si_falso

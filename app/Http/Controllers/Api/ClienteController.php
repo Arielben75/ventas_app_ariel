@@ -342,7 +342,7 @@ class ClienteController extends Controller
             $validator = Validator::make($request->all(), [
                 // Validaciones para datos de persona
                 'tipo_documento' => 'required|in:DNI,RUC,CE,PASAPORTE',
-                'numero_documento' => 'required|string|max:20|unique:personas,numero_documento,'.$cliente->persona_id,
+                'numero_documento' => 'required|string|max:20|unique:personas,numero_documento,' . $cliente->persona_id,
                 'nombres' => 'required|string|max:100',
                 'apellidos' => 'required_if:tipo_documento,DNI,CE,PASAPORTE|nullable|string|max:100',
                 'razon_social' => 'required_if:tipo_documento,RUC|nullable|string|max:200',
@@ -476,7 +476,7 @@ class ClienteController extends Controller
             // Confirmar transacción
             DB::commit();
 
-            AuditLogger::actualizacion("Cambio estado cliente ID {$id} a ".($nuevoEstado ? 'Activo' : 'Inactivo'));
+            AuditLogger::actualizacion("Cambio estado cliente ID {$id} a " . ($nuevoEstado ? 'Activo' : 'Inactivo'));
 
             // Mensaje dinámico según el nuevo estado
             $mensaje = $nuevoEstado

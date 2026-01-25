@@ -73,7 +73,7 @@ class Cliente extends Model
         'fecha_registro',      // Fecha de registro del cliente
         'ultima_compra',       // Fecha de última compra
         'total_compras',       // Total histórico de compras
-        'estado',               // Estado activo/inactivo
+        'estado',              // Estado activo/inactivo
     ];
 
     /**
@@ -108,7 +108,7 @@ class Cliente extends Model
     protected $appends = [
         'credito_disponible',          // Crédito disponible calculado
         'tiene_credito_disponible',    // Booleano si tiene crédito
-        'porcentaje_credito_usado',     // Porcentaje de uso del crédito
+        'porcentaje_credito_usado',    // Porcentaje de uso del crédito
     ];
 
     /**
@@ -325,7 +325,7 @@ class Cliente extends Model
         // Validar que no exceda el límite
         if (($this->credito_usado + $monto) > $this->limite_credito) {
             throw new \Exception(
-                "El monto ({$monto}) excede el crédito disponible ({$this->credito_disponible})"
+                "El monto ({$monto}) excede el crédito disponible ({$this->credito_disponible})",
             );
         }
 

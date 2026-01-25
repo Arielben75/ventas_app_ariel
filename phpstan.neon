@@ -1,0 +1,25 @@
+parameters:
+    level: 5
+    paths:
+        - app
+        - config
+        - database
+        - routes
+    excludePaths:
+        - ./vendor
+        - ./node_modules
+        - ./storage
+        - ./bootstrap/cache
+    reportUnmatchedIgnoredErrors: false
+    parallel:
+        maximumNumberOfProcesses: 4
+    tmpDir: ./storage/temp/phpstan
+
+    # Ignorar errores comunes en Laravel
+    ignoreErrors:
+        - '#Access to an undefined property#'
+        - '#Call to an undefined method#'
+        - '#Method .* invoked with [0-9]+ parameter#'
+        - '#Parameter .* of method .* is unused#'
+        - '#Unsafe usage of new static#'
+        - '#PHPDoc tag @var#'
