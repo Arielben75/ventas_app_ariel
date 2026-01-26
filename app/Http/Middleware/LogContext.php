@@ -16,14 +16,14 @@ class LogContext
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Get deployment version from config or environment
-        $version = config('app.version', env('APP_VERSION', 'unknown'));
+        // Get deployment version from config
+        $version = config('app.version', 'unknown');
 
         // Get environment (staging, production, local)
         $environment = config('app.env', 'unknown');
 
         // Get authenticated user ID if available
-        $userId = $request->user()?->id ?? 'guest';
+        $userId = $request->user() ? $request->user()->id : 'guest';
 
         // Add global log context
         Log::shareContext([
