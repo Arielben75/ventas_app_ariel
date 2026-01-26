@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Log Context - Add version, environment, user_id to all logs
+        $middleware->append(App\Http\Middleware\LogContext::class);
+
         // Headers de Seguridad Globales
         $middleware->append(App\Http\Middleware\SecurityHeadersMiddleware::class);
 
