@@ -198,7 +198,7 @@ jobs:
             ln -sfn "${RELEASE_DIR}" "${DEPLOY_PATH}/current"
             
             echo "💾 Saving deployment metadata..."
-            cat > "${DEPLOY_PATH}/shared/.deployment.json" << EOF
+            cat > "${DEPLOY_PATH}/shared/.deployment.json" << 'JSONEOF'
 {
   "version": "${RELEASE_VERSION}",
   "deployed_at": "$(date -Iseconds)",
@@ -208,7 +208,7 @@ jobs:
   "branch": "${{ github.ref_name }}",
   "environment": "staging"
 }
-EOF
+JSONEOF
             
             echo "🧹 Cleaning old releases (keep last 5)..."
             cd "${DEPLOY_PATH}/releases"
@@ -327,5 +327,5 @@ EOF
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "**⚠️  Deployment completed but health checks failed!**" >> $GITHUB_STEP_SUMMARY
             echo "" >> $GITHUB_STEP_SUMMARY
-            echo "Check application logs at: \`/var/www/sistema-ventas/shared/storage/logs/laravel.log\`" >> $GITHUB_STEP_SUMMARY
+            echo "Check application logs at: \`/var/www/ventas-staging/shared/storage/logs/laravel.log\`" >> $GITHUB_STEP_SUMMARY
           fi
