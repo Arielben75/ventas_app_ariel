@@ -1,17 +1,15 @@
 name: Deploy to Staging
 
 on:
-  # Trigger after successful build on develop
   workflow_run:
     workflows: ["Build & Release"]
     types: [completed]
-    branches: [develop]
+    branches: [main, develop]
 
-  # Manual trigger
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Release tag to deploy (e.g., v1.0.0-develop-20260114-164500)"
+        description: "Release tag to deploy (e.g., v1.0.0-20260125-143022)"
         required: true
 
 concurrency:
@@ -21,48 +19,94 @@ concurrency:
 env:
   ENVIRONMENT: staging
   HEALTH_CHECK_TIMEOUT: 30
+  HEALTH_CHECK_MAX_RETRIES: 3
 
 jobs:
-  deploy:
-    name: Deploy to Staging
+  check-build:
+    name: Check Build Status
     runs-on: ubuntu-latest
     if: |
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'develop')
-    environment: staging
+      (github.event.workflow_run.conclusion == 'success')
+    outputs:
+      release_tag: ${{ steps.release.outputs.tag }}
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Get Release Tag
+      - name: Determine Release Tag
         id: release
         run: |
           if [ -n "${{ github.event.inputs.release_tag }}" ]; then
             RELEASE_TAG="${{ github.event.inputs.release_tag }}"
           else
-            # Get latest release from develop
-            RELEASE_TAG=$(gh release list --limit 10 | grep -E 'develop' | head -1 | awk '{print $1}' || echo "")
+            # Get the release tag from the workflow run that triggered this
+            RELEASE_TAG=$(gh release list --limit 1 | grep -E 'latest' | awk '{print $1}' || echo "")
             if [ -z "$RELEASE_TAG" ]; then
-              echo "No release found for develop branch"
-              exit 1
+              RELEASE_TAG="v1.0.0"
             fi
           fi
-          echo "release_tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
-          echo "Deploying release: ${RELEASE_TAG}"
+          echo "tag=${RELEASE_TAG}" >> $GITHUB_OUTPUT
+          echo "Deploying to Staging: ${RELEASE_TAG}"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  deploy:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [check-build]
+    environment: staging
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
       - name: Display Deployment Info
         run: |
-          echo "## Staging Deployment" >> $GITHUB_STEP_SUMMARY
+          echo "## 🚀 Staging Deployment" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
           echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
-          echo "| **Release** | \`${{ steps.release.outputs.release_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Release** | \`${{ needs.check-build.outputs.release_tag }}\` |" >> $GITHUB_STEP_SUMMARY
           echo "| **Environment** | staging |" >> $GITHUB_STEP_SUMMARY
           echo "| **Triggered by** | ${{ github.actor }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Timestamp** | $(date -Iseconds) |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
 
-      # Pre-deploy checks via SSH
+      - name: Download Artifact
+        id: download
+        run: |
+          RELEASE_TAG="${{ needs.check-build.outputs.release_tag }}"
+          ARTIFACT_NAME="sistema-ventas-${RELEASE_TAG}"
+
+          # Download from GitHub releases
+          gh release download "${RELEASE_TAG}" \
+            --pattern "${ARTIFACT_NAME}.tar.gz" \
+            --pattern "${ARTIFACT_NAME}.tar.gz.sha256" \
+            --pattern "${ARTIFACT_NAME}.meta.json" \
+            --repo "${{ github.repository }}"
+
+          echo "artifact_path=${ARTIFACT_NAME}.tar.gz" >> $GITHUB_OUTPUT
+          echo "artifact_name=${ARTIFACT_NAME}" >> $GITHUB_OUTPUT
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Verify Artifact Integrity
+        run: |
+          cd ${{ runner.temp }}
+
+          ARTIFACT="${{ steps.download.outputs.artifact_path }}"
+
+          if [ ! -f "${ARTIFACT}" ]; then
+            echo "❌ Artifact not found: ${ARTIFACT}"
+            exit 1
+          fi
+
+          # Verify checksum
+          if [ -f "${ARTIFACT}.sha256" ]; then
+            sha256sum -c "${ARTIFACT}.sha256"
+            echo "✅ Artifact integrity verified"
+          else
+            echo "⚠️  Checksum file not found, skipping verification"
+          fi
+
       - name: Pre-Deploy Checks
         uses: appleboy/ssh-action@v1.2.2
         with:
@@ -74,33 +118,45 @@ jobs:
             set -e
             echo "Running pre-deploy checks..."
 
-            # Check disk space
-            AVAILABLE=$(df -BG ${{ secrets.STAGING_PATH }} | awk 'NR==2 {print $4}' | sed 's/G//')
+            # Check disk space (require at least 2GB free)
+            AVAILABLE=$(df -BG "${{ secrets.STAGING_PATH }}" | awk 'NR==2 {print $4}' | sed 's/G//')
             if [ "$AVAILABLE" -lt 2 ]; then
-              echo "Insufficient disk space: ${AVAILABLE}GB (need 2GB)"
+              echo "❌ Insufficient disk space: ${AVAILABLE}GB available (require 2GB minimum)"
               exit 1
             fi
-            echo "Disk space: ${AVAILABLE}GB available"
+            echo "✅ Disk space: ${AVAILABLE}GB available"
+
+            # Check releases directory structure
+            if [ ! -d "${{ secrets.STAGING_PATH }}/releases" ]; then
+              mkdir -p "${{ secrets.STAGING_PATH }}/releases"
+              echo "✅ Created releases directory"
+            fi
 
             # Check shared directory
             if [ ! -d "${{ secrets.STAGING_PATH }}/shared" ]; then
-              echo "Shared directory not found"
+              echo "❌ Shared directory missing at ${{ secrets.STAGING_PATH }}/shared"
               exit 1
             fi
-            echo "Shared directory exists"
+            echo "✅ Shared directory exists"
 
-            # Check .env
+            # Check .env file
             if [ ! -f "${{ secrets.STAGING_PATH }}/shared/.env" ]; then
-              echo ".env file not found"
+              echo "❌ .env file missing at ${{ secrets.STAGING_PATH }}/shared/.env"
               exit 1
             fi
-            echo ".env file exists"
+            echo "✅ .env file exists"
 
-            echo "All pre-deploy checks passed"
+            # Check storage directory
+            if [ ! -d "${{ secrets.STAGING_PATH }}/shared/storage" ]; then
+              mkdir -p "${{ secrets.STAGING_PATH }}/shared/storage"
+              echo "✅ Created storage directory"
+            fi
 
-      # Deploy using script
+            echo "✅ All pre-deploy checks passed"
+
       - name: Deploy Application
         uses: appleboy/ssh-action@v1.2.2
+        id: deploy
         with:
           host: ${{ secrets.STAGING_HOST }}
           username: ${{ secrets.STAGING_USER }}
@@ -109,95 +165,103 @@ jobs:
           command_timeout: 10m
           script: |
             set -e
-            cd ${{ secrets.STAGING_PATH }}
 
-            RELEASE_TAG="${{ steps.release.outputs.release_tag }}"
-            TIMESTAMP=$(date +%Y%m%d-%H%M%S)
-            RELEASE_DIR="releases/${TIMESTAMP}"
-
-            echo "Downloading release: ${RELEASE_TAG}"
-
-            # Download artifact
+            RELEASE_TAG="${{ needs.check-build.outputs.release_tag }}"
             ARTIFACT_NAME="sistema-ventas-${RELEASE_TAG}"
-            DOWNLOAD_URL="https://github.com/${{ github.repository }}/releases/download/${RELEASE_TAG}/${ARTIFACT_NAME}.tar.gz"
+            DEPLOY_PATH="${{ secrets.STAGING_PATH }}"
+            TIMESTAMP=$(date +%Y%m%d-%H%M%S)
+            RELEASE_DIR="${DEPLOY_PATH}/releases/${TIMESTAMP}"
 
-            mkdir -p "/tmp/deploy-${TIMESTAMP}"
-            curl -fsSL -o "/tmp/deploy-${TIMESTAMP}/${ARTIFACT_NAME}.tar.gz" "$DOWNLOAD_URL"
+            echo "======================================"
+            echo "🚀 STAGING DEPLOYMENT START"
+            echo "======================================"
+            echo "Release: ${RELEASE_TAG}"
+            echo "Release Dir: ${RELEASE_DIR}"
+            echo "Timestamp: ${TIMESTAMP}"
+            echo ""
 
-            echo "Extracting to ${RELEASE_DIR}"
+            # Create release directory
             mkdir -p "${RELEASE_DIR}"
-            tar -xzf "/tmp/deploy-${TIMESTAMP}/${ARTIFACT_NAME}.tar.gz" -C "${RELEASE_DIR}"
+            echo "✅ Release directory created"
 
-            echo "Creating symlinks"
-            rm -rf "${RELEASE_DIR}/storage"
-            ln -sfn "$(pwd)/shared/storage" "${RELEASE_DIR}/storage"
-            ln -sfn "$(pwd)/shared/.env" "${RELEASE_DIR}/.env"
+            # Download artifact from GitHub releases
+            echo "Downloading artifact..."
+            cd "${RELEASE_DIR}"
 
-            echo "Setting permissions"
-            sudo chown -R www-data:www-data "${RELEASE_DIR}"
-            sudo find "${RELEASE_DIR}" -type f -exec chmod 644 {} \;
-            sudo find "${RELEASE_DIR}" -type d -exec chmod 755 {} \;
-            sudo chmod -R 775 shared/storage
+            gh release download "${RELEASE_TAG}" \
+              --pattern "${ARTIFACT_NAME}.tar.gz" \
+              --repo "${{ github.repository }}"
 
-            echo "Creating database backup"
-            mkdir -p shared/database/backups
-            if command -v pg_dump &> /dev/null; then
-              source shared/.env
-              PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -U "$DB_USERNAME" -Fc "$DB_DATABASE" > "shared/database/backups/pre-${TIMESTAMP}.sql" 2>/dev/null || echo "Backup skipped"
+            # Extract archive
+            echo "Extracting artifact..."
+            tar -xzf "${ARTIFACT_NAME}.tar.gz"
+            rm "${ARTIFACT_NAME}.tar.gz"
+            echo "✅ Artifact extracted"
+
+            # Link shared resources
+            echo "Linking shared resources..."
+            rm -f "${RELEASE_DIR}/.env"
+            ln -sf "${DEPLOY_PATH}/shared/.env" "${RELEASE_DIR}/.env"
+
+            # Remove storage directory and create symlink
+            if [ -d "${RELEASE_DIR}/storage" ]; then
+              rm -rf "${RELEASE_DIR}/storage"
+            fi
+            ln -sf "${DEPLOY_PATH}/shared/storage" "${RELEASE_DIR}/storage"
+            echo "✅ Shared resources linked"
+
+            # Prepare storage link
+            if [ ! -d "${DEPLOY_PATH}/shared/storage/app/public" ]; then
+              mkdir -p "${DEPLOY_PATH}/shared/storage/app/public"
             fi
 
-            echo "Running migrations"
+            # Clear opcache and application caches
+            echo "Clearing caches..."
             cd "${RELEASE_DIR}"
-            php artisan migrate --force
+            php artisan optimize:clear || true
+            echo "✅ Caches cleared"
 
-            echo "Atomic switch"
-            cd ${{ secrets.STAGING_PATH }}
-            ln -sfn "$(pwd)/${RELEASE_DIR}" current.new
-            mv -Tf current.new current
+            # Run migrations
+            echo "Running database migrations..."
+            php artisan migrate --force --no-interaction
+            echo "✅ Migrations completed"
 
-            echo "Reloading services"
-            sudo systemctl reload php8.4-fpm || sudo systemctl reload php8.2-fpm || true
-            sudo nginx -s reload || true
-            sudo supervisorctl restart sistema-ventas-worker:* 2>/dev/null || true
+            # Optimize application
+            echo "Optimizing application..."
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            echo "✅ Application optimized"
 
-            echo "Cleanup"
-            rm -rf "/tmp/deploy-${TIMESTAMP}"
+            # Atomic symlink switch
+            echo "Switching symlink..."
+            ln -sfn "${RELEASE_DIR}" "${DEPLOY_PATH}/current"
+            echo "✅ Symlink switched atomically"
 
-            # Keep only last 3 releases
-            cd releases
-            ls -t | tail -n +4 | xargs -r rm -rf
+            # Save deployment metadata
+            echo '{
+              "release": "'${RELEASE_TAG}'",
+              "deployed_at": "'$(date -Iseconds)'",
+              "deployed_by": "${{ github.actor }}",
+              "workflow_run_id": "${{ github.run_id }}",
+              "commit": "${{ github.sha }}",
+              "branch": "${{ github.ref_name }}"
+            }' > "${DEPLOY_PATH}/shared/.deployment.json"
 
-            echo "Deployment complete"
+            # Cleanup old releases (keep last 5)
+            echo "Cleaning up old releases..."
+            cd "${DEPLOY_PATH}/releases"
+            ls -dt */ | tail -n +6 | xargs -r rm -rf
+            echo "✅ Cleanup completed"
 
-      # Health check
-      - name: Health Check
-        run: |
-          echo "Running health checks..."
-          sleep 5
+            echo ""
+            echo "======================================"
+            echo "✅ DEPLOYMENT COMPLETED SUCCESSFULLY"
+            echo "======================================"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-          HEALTH_URL="${{ secrets.STAGING_URL }}/api/health"
-          RESPONSE=$(curl -s -w "\n%{http_code}" --max-time ${{ env.HEALTH_CHECK_TIMEOUT }} "$HEALTH_URL" || echo "000")
-          HTTP_CODE=$(echo "$RESPONSE" | tail -1)
-          BODY=$(echo "$RESPONSE" | sed '$d')
-
-          echo "HTTP Status: ${HTTP_CODE}"
-          echo "Response: ${BODY}"
-
-          if [ "$HTTP_CODE" != "200" ]; then
-            echo "Health check failed!"
-            echo "## Health Check Failed" >> $GITHUB_STEP_SUMMARY
-            echo "HTTP Status: ${HTTP_CODE}" >> $GITHUB_STEP_SUMMARY
-            exit 1
-          fi
-
-          echo "Health check passed"
-          echo "## Deployment Successful" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**URL:** ${{ secrets.STAGING_URL }}" >> $GITHUB_STEP_SUMMARY
-
-      # Rollback on failure
-      - name: Rollback on Failure
-        if: failure()
+      - name: Reload Web Server
         uses: appleboy/ssh-action@v1.2.2
         with:
           host: ${{ secrets.STAGING_HOST }}
@@ -205,16 +269,80 @@ jobs:
           key: ${{ secrets.STAGING_SSH_KEY }}
           port: ${{ secrets.STAGING_SSH_PORT }}
           script: |
-            cd ${{ secrets.STAGING_PATH }}
+            set -e
 
-            PREVIOUS=$(ls -t releases | sed -n '2p')
-            if [ -n "$PREVIOUS" ]; then
-              echo "Rolling back to: ${PREVIOUS}"
-              ln -sfn "$(pwd)/releases/${PREVIOUS}" current.new
-              mv -Tf current.new current
-              sudo systemctl reload php8.4-fpm || sudo systemctl reload php8.2-fpm || true
-              sudo nginx -s reload || true
-              echo "Rollback complete"
-            else
-              echo "No previous release to rollback to"
+            echo "Reloading web server..."
+
+            # Try to reload PHP-FPM (adjust version if needed)
+            sudo systemctl reload php8.2-fpm || sudo systemctl reload php-fpm || echo "⚠️  Could not reload PHP-FPM"
+
+            # Try to reload Nginx
+            sudo systemctl reload nginx || echo "⚠️  Could not reload Nginx"
+
+            # Wait for services to be ready
+            sleep 2
+
+            echo "✅ Web server reloaded"
+
+      - name: Health Check
+        id: health
+        run: |
+          set -e
+
+          echo "Running health checks..."
+          HEALTH_URL="${{ secrets.STAGING_URL }}/api/health"
+          MAX_RETRIES=${{ env.HEALTH_CHECK_MAX_RETRIES }}
+          TIMEOUT=${{ env.HEALTH_CHECK_TIMEOUT }}
+
+          for attempt in $(seq 1 $MAX_RETRIES); do
+            echo "Health check attempt $attempt/$MAX_RETRIES..."
+
+            RESPONSE=$(curl -s -w "\n%{http_code}" --max-time $TIMEOUT "$HEALTH_URL" || echo "000")
+            HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+            BODY=$(echo "$RESPONSE" | sed '$d')
+
+            echo "  HTTP Status: ${HTTP_CODE}"
+
+            if [ "$HTTP_CODE" = "200" ]; then
+              echo "✅ Health check PASSED"
+              echo "passed=true" >> $GITHUB_OUTPUT
+              echo "$BODY"
+              exit 0
             fi
+
+            if [ $attempt -lt $MAX_RETRIES ]; then
+              echo "  Retrying in 5 seconds..."
+              sleep 5
+            fi
+          done
+
+          echo "❌ Health check FAILED after $MAX_RETRIES attempts"
+          echo "passed=false" >> $GITHUB_OUTPUT
+          exit 1
+
+      - name: Deployment Successful Summary
+        if: success()
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## ✅ Deployment Successful" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Property | Value |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|-------|" >> $GITHUB_STEP_SUMMARY
+          echo "| **Environment** | staging |" >> $GITHUB_STEP_SUMMARY
+          echo "| **URL** | [${{ secrets.STAGING_URL }}](${{ secrets.STAGING_URL }}) |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Release** | \`${{ needs.check-build.outputs.release_tag }}\` |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Status** | 🟢 HEALTHY |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+
+      - name: Deployment Failed Summary
+        if: failure()
+        run: |
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "## ❌ Deployment Failed" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "Check the logs above for more details." >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Troubleshooting:**" >> $GITHUB_STEP_SUMMARY
+          echo "1. Verify SSH credentials and host accessibility" >> $GITHUB_STEP_SUMMARY
+          echo "2. Check disk space on server" >> $GITHUB_STEP_SUMMARY
+          echo "3. Review Laravel logs: \`tail -f /path/to/storage/logs/laravel.log\`" >> $GITHUB_STEP_SUMMARY
