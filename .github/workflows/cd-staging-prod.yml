@@ -137,6 +137,12 @@ jobs:
           ssh -o StrictHostKeyChecking=no -i ~/.ssh/staging_key ${USER}@${HOST} << EOF
             set -e
             
+            # Debug: Check permissions
+            echo "Debug: User is \$(whoami)"
+            echo "Debug: Target path is ${PATH_ROOT}"
+            ls -ld ${PATH_ROOT} || echo "Cannot list root"
+            ls -ld ${PATH_ROOT}/releases || echo "Cannot list releases"
+            
             # 1. Create Release Directory
             mkdir -p ${RELEASE_DIR}
             
