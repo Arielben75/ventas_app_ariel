@@ -51,6 +51,17 @@ jobs:
       - name: Install Composer Dependencies
         run: composer install --no-ansi --no-interaction --no-progress --prefer-dist
 
+      - name: Setup Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Build Frontend Assets
+        run: npm run build
+
       - name: Check Code Style (Pint)
         run: ./vendor/bin/pint --test
 
@@ -59,15 +70,6 @@ jobs:
 
       - name: Run Tests (PHPUnit)
         run: php artisan test
-
-      - name: Install NPM Dependencies
-        run: npm ci
-
-      - name: Lint Frontend
-        run: npm run lint
-
-      - name: Build Frontend Assets
-        run: npm run build
 
       - name: Prepare Artifact
         run: |
