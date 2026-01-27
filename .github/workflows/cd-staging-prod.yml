@@ -188,9 +188,9 @@ jobs:
             php artisan cache:clear
             php artisan event:clear
             
-            php artisan config:cache
             php artisan route:cache
             php artisan view:cache
+            php artisan config:cache
             
             # 7. Reload & Restart Services
             sudo systemctl reload php8.3-fpm
