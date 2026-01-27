@@ -537,6 +537,3 @@ du -sh /var/www/sistema-ventas/releases
 - [Atomic Operations](https://en.wikipedia.org/wiki/Atomicity_(database_systems))
 
 ---
-
-**Last Updated:** 2026-01-25  
-**Version:** 1.0.0
