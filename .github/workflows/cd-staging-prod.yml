@@ -112,16 +112,11 @@ jobs:
           PATH_ROOT: ${{ secrets.STAGING_PATH }} # /var/www/comprasventas
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          # Setup SSH Key
-          mkdir -p ~/.ssh
-          printf "%s\n" "$SSH_KEY" > ~/.ssh/staging_key
-          chmod 600 ~/.ssh/staging_key
+          # Use existing SSH Key on Runner
+          SSH_KEY_PATH=~/.ssh/staging_key
           
-          # Debug: Check key format (safe)
-          echo "Debug: Key first line:"
-          head -n 1 ~/.ssh/staging_key
-          echo "Debug: Key line count:"
-          wc -l ~/.ssh/staging_key
+          # Debug: Check key existence
+          ls -l $SSH_KEY_PATH
           
           # Define Variables
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
@@ -131,10 +126,10 @@ jobs:
           echo "🚀 Deploying version ${VERSION} to Staging..."
           
           # Transfer Artifact
-          scp -o StrictHostKeyChecking=no -i ~/.ssh/staging_key ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          scp -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
           
           # Execute Remote Deployment Commands
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/staging_key ${USER}@${HOST} << EOF
+          ssh -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
             set -e
             
             # Debug: Check permissions
@@ -176,8 +171,7 @@ jobs:
             ls -dt * | tail -n +6 | xargs -r rm -rf
           EOF
           
-          # Cleanup Local Key
-          rm ~/.ssh/staging_key
+          # No cleanup needed for persistent keys
 
   # ============================================================================
   # JOB 3: DEPLOY TO PRODUCTION
@@ -206,10 +200,8 @@ jobs:
           PATH_ROOT: ${{ secrets.PROD_PATH }} # /var/www/comprasventas
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          # Setup SSH Key
-          mkdir -p ~/.ssh
-          printf "%s\n" "$SSH_KEY" > ~/.ssh/prod_key
-          chmod 600 ~/.ssh/prod_key
+          # Use existing SSH Key on Runner
+          SSH_KEY_PATH=~/.ssh/prod_key
           
           # Define Variables
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
@@ -219,10 +211,10 @@ jobs:
           echo "🚀 Deploying version ${VERSION} to Production..."
           
           # Transfer Artifact
-          scp -o StrictHostKeyChecking=no -i ~/.ssh/prod_key ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          scp -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
           
           # Execute Remote Deployment Commands
-          ssh -o StrictHostKeyChecking=no -i ~/.ssh/prod_key ${USER}@${HOST} << EOF
+          ssh -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
             set -e
             
             # 1. Create Release Directory
@@ -258,5 +250,4 @@ jobs:
             ls -dt * | tail -n +6 | xargs -r rm -rf
           EOF
           
-          # Cleanup Local Key
-          rm ~/.ssh/prod_key
+          # No cleanup needed for persistent keys
