@@ -117,6 +117,12 @@ jobs:
           printf "%s\n" "$SSH_KEY" > ~/.ssh/staging_key
           chmod 600 ~/.ssh/staging_key
           
+          # Debug: Check key format (safe)
+          echo "Debug: Key first line:"
+          head -n 1 ~/.ssh/staging_key
+          echo "Debug: Key line count:"
+          wc -l ~/.ssh/staging_key
+          
           # Define Variables
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
           RELEASE_DIR="${PATH_ROOT}/releases/${TIMESTAMP}"
