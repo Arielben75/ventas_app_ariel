@@ -58,7 +58,7 @@ jobs:
         run: ./vendor/bin/phpstan analyse --memory-limit=2G
 
       - name: Run Tests (PHPUnit)
-        run: php artisan test --parallel
+        run: php artisan test
 
       - name: Install NPM Dependencies
         run: npm ci
