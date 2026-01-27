@@ -20,7 +20,7 @@ jobs:
   # JOB 1: BUILD & TEST (Continuous Integration)
   # ============================================================================
   build:
-    name: 🏗️ Build & Test
+    name: 🏗️ Build
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.tag }}
@@ -126,10 +126,10 @@ jobs:
           echo "🚀 Deploying version ${VERSION} to Staging..."
           
           # Transfer Artifact
-          scp -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          scp -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
           
           # Execute Remote Deployment Commands
-          ssh -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
+          ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
             set -e
             
             # Debug: Check permissions
@@ -150,8 +150,13 @@ jobs:
             rm -rf ${RELEASE_DIR}/storage
             ln -nfs ${SHARED_DIR}/storage ${RELEASE_DIR}/storage
             
-            # 4. Run Migrations
+            # 4. Run Migrations & Setup
             cd ${RELEASE_DIR}
+            # Generate key if missing in .env
+            grep -q "APP_KEY=" .env || php artisan key:generate
+            # If APP_KEY is empty, generate it
+            grep -q "APP_KEY=$" .env && php artisan key:generate
+            
             php artisan migrate --force
             
             # 5. Optimize
@@ -211,10 +216,10 @@ jobs:
           echo "🚀 Deploying version ${VERSION} to Production..."
           
           # Transfer Artifact
-          scp -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          scp -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
           
           # Execute Remote Deployment Commands
-          ssh -o StrictHostKeyChecking=no -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
+          ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
             set -e
             
             # 1. Create Release Directory
