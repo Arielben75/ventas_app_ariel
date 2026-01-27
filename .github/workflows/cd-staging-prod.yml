@@ -114,7 +114,7 @@ jobs:
         run: |
           # Setup SSH Key
           mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/staging_key
+          printf "%s\n" "$SSH_KEY" > ~/.ssh/staging_key
           chmod 600 ~/.ssh/staging_key
           
           # Define Variables
@@ -196,7 +196,7 @@ jobs:
         run: |
           # Setup SSH Key
           mkdir -p ~/.ssh
-          echo "$SSH_KEY" > ~/.ssh/prod_key
+          printf "%s\n" "$SSH_KEY" > ~/.ssh/prod_key
           chmod 600 ~/.ssh/prod_key
           
           # Define Variables
