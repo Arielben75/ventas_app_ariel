@@ -1,0 +1,258 @@
+name: CD Pipeline (Staging & Production)
+
+on:
+  push:
+    branches: [ main, staging ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Global Environment Variables
+  PHP_VERSION: '8.3'
+  NODE_VERSION: '20'
+  ARTIFACT_NAME: 'release-artifact'
+
+jobs:
+  # ============================================================================
+  # JOB 1: BUILD & TEST (Continuous Integration)
+  # ============================================================================
+  build:
+    name: 🏗️ Build
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.tag }}
+    
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: mbstring, xml, ctype, iconv, intl, pdo_mysql, bcmath, zip
+          coverage: none
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Get Release Version
+        id: version
+        run: |
+          VERSION="v$(date +'%Y.%m.%d')-${{ github.run_number }}"
+          echo "tag=${VERSION}" >> $GITHUB_OUTPUT
+          echo "📦 Build Version: ${VERSION}"
+
+      - name: Install Composer Dependencies
+        run: composer install --no-ansi --no-interaction --no-progress --prefer-dist
+
+      - name: Setup Environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Install NPM Dependencies
+        run: npm ci
+
+      - name: Build Frontend Assets
+        run: npm run build
+
+      - name: Prepare Artifact
+        run: |
+          # Remove dev dependencies for production artifact
+          composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+          
+          # Create artifact directory
+          mkdir -p build_artifact
+          
+          # Archive project files (excluding git and other non-essentials)
+          tar -czf build_artifact/release.tar.gz \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='tests' \
+            --exclude='node_modules' \
+            --exclude='build_artifact' \
+            .
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: build_artifact/release.tar.gz
+          retention-days: 1
+
+  # ============================================================================
+  # JOB 2: DEPLOY TO STAGING
+  # ============================================================================
+  deploy-staging:
+    name: 🚀 Deploy Staging
+    needs: build
+    runs-on: self-hosted # Runs on Runner Server (192.168.1.5)
+    environment:
+      name: staging
+      url: http://192.168.1.6
+    
+    steps:
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ./artifact
+
+      - name: Deploy to Staging Server
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+          HOST: ${{ secrets.STAGING_HOST }} # 192.168.1.6
+          USER: ${{ secrets.STAGING_USER }}
+          PATH_ROOT: ${{ secrets.STAGING_PATH }} # /var/www/comprasventas
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          # Use existing SSH Key on Runner
+          SSH_KEY_PATH=~/.ssh/staging_key
+          
+          # Debug: Check key existence
+          ls -l $SSH_KEY_PATH
+          
+          # Define Variables
+          TIMESTAMP=$(date +%Y%m%d%H%M%S)
+          RELEASE_DIR="${PATH_ROOT}/releases/${TIMESTAMP}"
+          SHARED_DIR="${PATH_ROOT}/shared"
+          
+          echo "🚀 Deploying version ${VERSION} to Staging..."
+          
+          # Transfer Artifact
+          scp -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          
+          # Execute Remote Deployment Commands
+          ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
+            set -e
+            
+            # Debug: Check permissions
+            echo "Debug: User is \$(whoami)"
+            echo "Debug: Target path is ${PATH_ROOT}"
+            ls -ld ${PATH_ROOT} || echo "Cannot list root"
+            ls -ld ${PATH_ROOT}/releases || echo "Cannot list releases"
+            
+            # 1. Create Release Directory
+            mkdir -p ${RELEASE_DIR}
+            
+            # 2. Extract Artifact
+            tar -xzf /tmp/release_${TIMESTAMP}.tar.gz -C ${RELEASE_DIR}
+            rm /tmp/release_${TIMESTAMP}.tar.gz
+            
+            # 3. Link Shared Resources (.env & storage)
+            ln -nfs ${SHARED_DIR}/.env ${RELEASE_DIR}/.env
+            rm -rf ${RELEASE_DIR}/storage
+            ln -nfs ${SHARED_DIR}/storage ${RELEASE_DIR}/storage
+            
+            # 4. Run Migrations & Setup
+            cd ${RELEASE_DIR}
+            # Generate key if missing in .env
+            grep -q "APP_KEY=" .env || php artisan key:generate
+            # If APP_KEY is empty, generate it
+            grep -q "APP_KEY=$" .env && php artisan key:generate
+            
+            php artisan migrate --force
+            
+            # 5. Optimize
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            
+            # 6. Atomic Switch
+            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
+            
+            # 7. Reload Services
+            sudo systemctl reload php8.3-fpm
+            sudo systemctl reload nginx
+            
+            # 8. Cleanup Old Releases (Keep last 5)
+            cd ${PATH_ROOT}/releases
+            ls -dt * | tail -n +6 | xargs -r rm -rf
+          EOF
+          
+          # No cleanup needed for persistent keys
+
+  # ============================================================================
+  # JOB 3: DEPLOY TO PRODUCTION
+  # ============================================================================
+  deploy-production:
+    name: 🚀 Deploy Production
+    needs: [build, deploy-staging]
+    if: github.ref == 'refs/heads/main'
+    runs-on: self-hosted # Runs on Runner Server (192.168.1.5)
+    environment:
+      name: production
+      url: http://192.168.1.7
+    
+    steps:
+      - name: Download Artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ./artifact
+
+      - name: Deploy to Production Server
+        env:
+          SSH_KEY: ${{ secrets.PROD_SSH_KEY }}
+          HOST: ${{ secrets.PROD_HOST }}
+          USER: ${{ secrets.PROD_USER }}
+          PATH_ROOT: ${{ secrets.PROD_PATH }} # /var/www/comprasventas
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          # Use existing SSH Key on Runner
+          SSH_KEY_PATH=~/.ssh/prod_key
+          
+          # Define Variables
+          TIMESTAMP=$(date +%Y%m%d%H%M%S)
+          RELEASE_DIR="${PATH_ROOT}/releases/${TIMESTAMP}"
+          SHARED_DIR="${PATH_ROOT}/shared"
+          
+          echo "🚀 Deploying version ${VERSION} to Production..."
+          
+          # Transfer Artifact
+          scp -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ./artifact/release.tar.gz ${USER}@${HOST}:/tmp/release_${TIMESTAMP}.tar.gz
+          
+          # Execute Remote Deployment Commands
+          ssh -o StrictHostKeyChecking=no -o IdentitiesOnly=yes -i $SSH_KEY_PATH ${USER}@${HOST} << EOF
+            set -e
+            
+            # 1. Create Release Directory
+            mkdir -p ${RELEASE_DIR}
+            
+            # 2. Extract Artifact
+            tar -xzf /tmp/release_${TIMESTAMP}.tar.gz -C ${RELEASE_DIR}
+            rm /tmp/release_${TIMESTAMP}.tar.gz
+            
+            # 3. Link Shared Resources (.env & storage)
+            ln -nfs ${SHARED_DIR}/.env ${RELEASE_DIR}/.env
+            rm -rf ${RELEASE_DIR}/storage
+            ln -nfs ${SHARED_DIR}/storage ${RELEASE_DIR}/storage
+            
+            # 4. Run Migrations (Backup recommended before this step in real scenario)
+            cd ${RELEASE_DIR}
+            php artisan migrate --force
+            
+            # 5. Optimize
+            php artisan config:cache
+            php artisan route:cache
+            php artisan view:cache
+            
+            # 6. Atomic Switch
+            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
+            
+            # 7. Reload Services
+            sudo systemctl reload php8.3-fpm
+            sudo systemctl reload nginx
+            
+            # 8. Cleanup Old Releases (Keep last 5)
+            cd ${PATH_ROOT}/releases
+            ls -dt * | tail -n +6 | xargs -r rm -rf
+          EOF
+          
+          # No cleanup needed for persistent keys

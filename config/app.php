@@ -123,4 +123,17 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Application Version
+    |--------------------------------------------------------------------------
+    |
+    | This value represents the current deployed version of the application.
+    | It's updated automatically during deployment and used for logging and
+    | health checks to track which version is running in each environment.
+    |
+    */
+
+    'version' => env('APP_VERSION', 'dev'),
+
 ];
