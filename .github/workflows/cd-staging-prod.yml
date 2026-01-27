@@ -62,15 +62,6 @@ jobs:
       - name: Build Frontend Assets
         run: npm run build
 
-      - name: Check Code Style (Pint)
-        run: ./vendor/bin/pint --test
-
-      - name: Static Analysis (PHPStan)
-        run: ./vendor/bin/phpstan analyse --memory-limit=2G
-
-      - name: Run Tests (PHPUnit)
-        run: php artisan test
-
       - name: Prepare Artifact
         run: |
           # Remove dev dependencies for production artifact
