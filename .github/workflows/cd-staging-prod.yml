@@ -17,7 +17,7 @@ env:
 
 jobs:
   # ============================================================================
-  # JOB 1: BUILD & TEST (Continuous Integration)
+  # JOB 1: BUILD (Continuous Integration)
   # ============================================================================
   build:
     name: 🏗️ Build
