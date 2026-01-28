@@ -17,7 +17,7 @@ env:
 
 jobs:
   # ============================================================================
-  # JOB 1: BUILD & TEST (Continuous Integration)
+  # JOB 1: BUILD (Continuous Integration)
   # ============================================================================
   build:
     name: 🏗️ Build
@@ -150,31 +150,51 @@ jobs:
             rm -rf ${RELEASE_DIR}/storage
             ln -nfs ${SHARED_DIR}/storage ${RELEASE_DIR}/storage
             
-            # 4. Run Migrations & Setup
-            cd ${RELEASE_DIR}
-            # Generate key if missing in .env
-            grep -q "APP_KEY=" .env || php artisan key:generate
-            # If APP_KEY is empty, generate it
-            grep -q "APP_KEY=$" .env && php artisan key:generate
+            # 4. Atomic Switch
+            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
+            
+            # 5. Run Migrations & Setup
+            cd ${PATH_ROOT}/current
+            
+            echo "🔍 Checking environment..."
+            if [ ! -f .env ]; then
+                echo "❌ .env file not found in $(pwd)"
+                exit 1
+            fi
+            
+            # Robust APP_KEY check and generation
+            if ! grep -q "^APP_KEY=base64:" .env; then
+                echo "🔑 APP_KEY missing or invalid. Generating new one..."
+                php artisan key:generate --force --no-interaction
+                # Verify it was written
+                if grep -q "^APP_KEY=base64:" .env; then
+                    echo "✅ APP_KEY generated and saved successfully."
+                else
+                    echo "❌ Failed to save APP_KEY to .env!"
+                fi
+            else
+                echo "✅ APP_KEY already exists."
+            fi
+            
+            # Debug: Verify key exists in .env (masked)
+            echo "Debug: APP_KEY status: $(grep "^APP_KEY=" .env | cut -d'=' -f1)=..."
             
             php artisan migrate --force
             
-            # 5. Optimize & Clear Cache
+            # 6. Optimize & Clear Cache
             php artisan config:clear
             php artisan route:clear
             php artisan view:clear
             php artisan cache:clear
             php artisan event:clear
             
-            php artisan config:cache
             php artisan route:cache
             php artisan view:cache
+            php artisan config:cache
             
-            # 6. Atomic Switch
-            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
-            
-            # 7. Reload Services
+            # 7. Reload & Restart Services
             sudo systemctl reload php8.3-fpm
+            sudo systemctl restart php8.3-fpm
             sudo systemctl reload nginx
             
             # 8. Cleanup Old Releases (Keep last 5)
@@ -240,20 +260,34 @@ jobs:
             rm -rf ${RELEASE_DIR}/storage
             ln -nfs ${SHARED_DIR}/storage ${RELEASE_DIR}/storage
             
-            # 4. Run Migrations (Backup recommended before this step in real scenario)
-            cd ${RELEASE_DIR}
+            # 4. Atomic Switch
+            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
+            
+            # 5. Run Migrations (Backup recommended before this step in real scenario)
+            cd ${PATH_ROOT}/current
+            
+            echo "🔍 Checking environment..."
+            if [ ! -f .env ]; then
+                echo "❌ .env file not found in $(pwd)"
+                exit 1
+            fi
+            
+            # Robust APP_KEY check and generation
+            if ! grep -q "^APP_KEY=base64:" .env; then
+                echo "🔑 APP_KEY missing or invalid. Generating new one..."
+                php artisan key:generate --force --no-interaction
+            fi
+            
             php artisan migrate --force
             
-            # 5. Optimize
+            # 6. Optimize
             php artisan config:cache
             php artisan route:cache
             php artisan view:cache
             
-            # 6. Atomic Switch
-            ln -nfs ${RELEASE_DIR} ${PATH_ROOT}/current
-            
-            # 7. Reload Services
+            # 7. Reload & Restart Services
             sudo systemctl reload php8.3-fpm
+            sudo systemctl restart php8.3-fpm
             sudo systemctl reload nginx
             
             # 8. Cleanup Old Releases (Keep last 5)

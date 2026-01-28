@@ -8,7 +8,7 @@ Este documento sirve como plantilla y guía para documentar la ejecución exitos
 **Objetivo:** Demostrar que el código se integró y desplegó correctamente en el entorno de pruebas.
 
 *   **Qué capturar:** Una imagen de la interfaz de GitHub Actions donde se vea el workflow `CD Pipeline (Staging & Production)` completado con éxito para la rama `staging` o `develop`.
-*   **Link:** [Ver ejecuciones aquí](https://github.com/tu-usuario/tu-repo/actions/workflows/cd-staging-prod.yml)
+*   **Link:** [Ver ejecuciones aquí](https://github.com/Arielben75/ventas_app_ariel/actions/workflows/cd-staging-prod.yml)
 *   **Captura:**
     > ![Captura Staging Success](ruta/a/tu/captura_staging.png)
 
